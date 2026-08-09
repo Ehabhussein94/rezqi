@@ -1,0 +1,47 @@
+name: Build Rezqi APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project zip
+        run: |
+          curl -L -o project.zip "https://github.com/Ehabhussein94/rezqi/raw/refs/heads/main/rezqi-.zip"
+
+      - name: Extract project
+        run: |
+          unzip -q project.zip
+          cd rezqi-
+          echo "PROJECT_DIR=$PWD" >> $GITHUB_ENV
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rezqi-/package.json
+
+      - name: Install dependencies
+        working-directory: rezqi-
+        run: npm install
+
+      - name: Generate Android project
+        working-directory: rezqi-
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Build APK
+        working-directory: rezqi/android
+        run: ./gradlew assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezqi-apk
+          path: rezqi/android/app/build/outputs/apk/release/app-release.apk
